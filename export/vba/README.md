@@ -4,7 +4,8 @@
 which indicators, countries and dates you want, press a button, and the numbers appear on
 a sheet.
 
-You don't need anything installed — just Excel. For the same export in Python, see
+All you need is Excel for Windows, with nothing else to install. It doesn't work in Excel
+for Mac or Excel for the web. For the same export in Python, see
 [`../export.ipynb`](../export.ipynb).
 
 Everything below is also on the **Start here** sheet inside the workbook itself, so you

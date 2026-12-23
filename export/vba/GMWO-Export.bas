@@ -930,8 +930,10 @@ End Function
 
 ' Turns a failed response into a message for the user. CheckToken turns off
 ' suggestTokenCheck, so nobody is told to press the button they have just pressed.
-Private Function Describe(ByVal what As String, ByRef res As HttpResult, _
-                          Optional ByVal suggestTokenCheck As Boolean = True) As String
+Public Function Describe(ByVal what As String, ByRef res As HttpResult, _
+                         Optional ByVal suggestTokenCheck As Boolean = True) As String
+    Dim dataNotFound As Boolean
+
     If res.Status = 0 Then
         Describe = what & " could not reach Oxford Economics." & vbLf & vbLf & _
                    "Check that you are connected to the internet. If you are on a company network " & _
@@ -940,8 +942,13 @@ Private Function Describe(ByVal what As String, ByRef res As HttpResult, _
         Exit Function
     End If
 
-    Select Case res.Status
-        Case 401, 403
+    ' An unknown forecast path comes back as a 400, and so does a forecast that the
+    ' token's account cannot open.
+    dataNotFound = (res.Status = 404) Or _
+                   (res.Status = 400 And InStr(1, res.Body, "forecast not found", vbTextCompare) > 0)
+
+    Select Case True
+        Case res.Status = 401, res.Status = 403
             ' Access tokens have no expiry date, so the message does not say "expired".
             Describe = "Oxford Economics did not accept your access token." & vbLf & vbLf & _
                        "Check the Access token box on the " & SHEET_CONFIG & " sheet. It may be " & _
@@ -951,10 +958,12 @@ Private Function Describe(ByVal what As String, ByRef res As HttpResult, _
 
             If suggestTokenCheck Then _
                 Describe = Describe & vbLf & vbLf & "Press Test token to check the token by itself."
-        Case 404
+        Case dataNotFound
             Describe = "Oxford Economics could not find the data you asked for." & vbLf & vbLf & _
-                       "Check the Forecast path box on the " & SHEET_CONFIG & " sheet."
-        Case 429
+                       "Check the Forecast path box on the " & SHEET_CONFIG & " sheet." & vbLf & vbLf & _
+                       "If the path is right, it could be your access token. The token must come from an " & _
+                       "account that can open this forecast. Test token does not check this."
+        Case res.Status = 429
             Describe = "Oxford Economics is asking you to slow down." & vbLf & vbLf & _
                        "Wait a minute, then try again."
         Case Else
@@ -1286,6 +1295,7 @@ Private Sub RunAllChecks(ByRef failures As Collection)
     CheckConfigLock failures
     CheckCfgWrite failures
     CheckLogText failures
+    CheckErrorMessages failures
 End Sub
 
 ' Imports a sample csv with known contents and checks the Data sheet. Not run by a
@@ -1662,6 +1672,21 @@ Private Sub CheckLogText(ByRef failures As Collection)
     LogLine "=1+1"
     Check failures, "a formula-shaped log line is kept as text", _
           CStr(ws.Cells(ws.Rows.Count, 1).End(xlUp).Offset(0, 1).Value), "=1+1"
+End Sub
+
+Private Sub CheckErrorMessages(ByRef failures As Collection)
+    Dim res As HttpResult
+
+    res.Status = 400
+    res.Body = "Input forecast not found: /example/path"
+    CheckContains failures, "a forecast that is not found points to the path", _
+                  Describe("The export request", res), "Forecast path"
+    CheckContains failures, "a forecast that is not found points to the token", _
+                  Describe("The export request", res), "could be your access token"
+
+    res.Body = "Invalid transformations: ZZ"
+    CheckMissing failures, "another bad request does not blame the token", _
+                 Describe("The export request", res), "access token"
 End Sub
 
 Private Sub CheckJsonHandling(ByRef failures As Collection)

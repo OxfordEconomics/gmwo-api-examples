@@ -181,7 +181,7 @@ A few common ones:
 | What you see | What it usually means |
 |---|---|
 | *Did not accept your access token* | The token is missing, or only partly pasted in. Press **Test token**. |
-| *Could not find the data you asked for* | Check the **Forecast path** box |
+| *Could not find the data you asked for* | Check the **Forecast path** box. If the path is right, it could be your token: it must come from an account that can open that forecast |
 | *Could not reach Oxford Economics* | You're offline, or a company network or VPN is blocking it |
 | *Asking you to slow down* | Wait a minute and try again |
 | *Nothing to export* | Add at least one indicator, one location and one transformation |

@@ -1,0 +1,6 @@
+# Excel workbooks are binary files.
+*.xlsm binary
+*.xlsx binary
+
+# Keep Windows (CRLF) line endings, which the VBA editor needs to import a module.
+*.bas -text
